@@ -135,7 +135,6 @@
       border-color: #fbbf24;
       background: #78350f33;
     }
-    /* 가려진 카드(블라인드) 스타일 */
     .card.hidden-card .card-content {
       display: none;
     }
@@ -520,9 +519,9 @@
 
   // 확인 테스트 모드: 뜻(한) -> 단어(일) -> 해석(한) -> 예문(일)
   const TEST_SEQUENCE = [
-    { key: 'meaning',        speakKey: 'meaning',        lang: 'ko-KR', label: '1/4 · 한국어 뜻',    pause: 1500 },
-    { key: 'word',           speakKey: 'reading',        lang: 'ja-JP', label: '2/4 · 일본어 단어',  pause: 900 },
-    { key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '3/4 · 한국어 예문',  pause: 1500 },
+    { key: 'meaning',        speakKey: 'meaning',        lang: 'ko-KR', label: '1/4 · 한국어 뜻',    pause: 1800 },
+    { key: 'word',           speakKey: 'reading',        lang: 'ja-JP', label: '2/4 · 일본어 단어',  pause: 1000 },
+    { key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '3/4 · 한국어 예문',  pause: 1800 },
     { key: 'example',        speakKey: 'exampleReading', lang: 'ja-JP', label: '4/4 · 일본어 예문',  pause: 1200 }
   ];
 
@@ -541,6 +540,24 @@
   let revealedKeys = new Set();
   let isPlaying = false;
   let timerId = null;
+  let speakTimerId = null;
+  let cachedVoices = [];
+
+  function loadVoices() {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  }
+  loadVoices();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function findVoice(lang) {
+    if (!cachedVoices.length) loadVoices();
+    const prefix = lang.split('-')[0].toLowerCase();
+    return cachedVoices.find(v => v.lang && v.lang.toLowerCase() === lang.toLowerCase())
+      || cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix))
+      || null;
+  }
 
   function getSequence() {
     return currentMode === 'test' ? TEST_SEQUENCE : STUDY_SEQUENCE;
@@ -549,9 +566,7 @@
   function resetRevealed() {
     revealedKeys = new Set();
     const seq = getSequence();
-    if (seq.length > 0) {
-      revealedKeys.add(seq[0].key);
-    }
+    if (seq.length > 0) revealedKeys.add(seq[0].key);
   }
 
   function revealUpTo(stepIdx) {
@@ -757,6 +772,7 @@
   function stopPlay() {
     isPlaying = false;
     clearTimeout(timerId);
+    clearTimeout(speakTimerId);
     window.speechSynthesis.cancel();
     const btn = document.getElementById('playBtn');
     btn.textContent = '▶ 재생 시작';
@@ -765,15 +781,34 @@
     highlightCard(null);
   }
 
+  function advanceNextStep(delayMs) {
+    const seq = getSequence();
+    clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      if (!isPlaying) return;
+      currentStep++;
+      if (currentStep >= seq.length) {
+        currentStep = 0;
+        currentIndex = (currentIndex + 1) % queue.length;
+        resetRevealed();
+        renderCurrent();
+      }
+      playStep();
+    }, delayMs);
+  }
+
   function playStep() {
     const seq = getSequence();
     if (!isPlaying || queue.length === 0) return;
+
+    clearTimeout(timerId);
+    clearTimeout(speakTimerId);
     window.speechSynthesis.cancel();
 
     const item = queue[currentIndex];
     const step = seq[currentStep];
 
-    // 현재 재생 중인 단계와 음성이 동시에 나오도록 텍스트 공개
+    // 음성과 텍스트 동시 공개
     revealedKeys.add(step.key);
     applyVisibility();
 
@@ -782,42 +817,40 @@
     updateBars(currentStep);
 
     const textToSpeak = (item[step.speakKey] && item[step.speakKey].trim())
-      ? item[step.speakKey]
-      : item[step.key];
+      ? item[step.speakKey].trim()
+      : (item[step.key] || '').trim();
 
-    const utter = new SpeechSynthesisUtterance(textToSpeak);
-    utter.lang = step.lang;
-    utter.rate = parseFloat(document.getElementById('rateSelect').value);
+    if (!textToSpeak) {
+      advanceNextStep(step.pause);
+      return;
+    }
 
-    utter.onend = () => {
+    // iOS 사파리에서 cancel() 직후 speak()가 씹히는 현상을 막기 위한 50ms 대기
+    speakTimerId = setTimeout(() => {
       if (!isPlaying) return;
-      timerId = setTimeout(() => {
-        currentStep++;
-        if (currentStep >= seq.length) {
-          currentStep = 0;
-          currentIndex = (currentIndex + 1) % queue.length;
-          resetRevealed();
-          renderCurrent();
-        }
-        playStep();
-      }, step.pause);
-    };
 
-    utter.onerror = () => {
-      if (!isPlaying) return;
-      timerId = setTimeout(() => {
-        currentStep++;
-        if (currentStep >= seq.length) {
-          currentStep = 0;
-          currentIndex = (currentIndex + 1) % queue.length;
-          resetRevealed();
-          renderCurrent();
-        }
-        playStep();
-      }, 500);
-    };
+      const utter = new SpeechSynthesisUtterance(textToSpeak);
+      utter.lang = step.lang;
+      const matchedVoice = findVoice(step.lang);
+      if (matchedVoice) utter.voice = matchedVoice;
+      utter.rate = parseFloat(document.getElementById('rateSelect').value);
 
-    window.speechSynthesis.speak(utter);
+      let handled = false;
+      utter.onend = () => {
+        if (handled || !isPlaying) return;
+        handled = true;
+        advanceNextStep(step.pause);
+      };
+
+      utter.onerror = () => {
+        if (handled || !isPlaying) return;
+        handled = true;
+        // 오류 시 너무 빨리 지나가지 않도록 최소 2초 대기 후 다음 단계로
+        advanceNextStep(Math.max(step.pause, 2000));
+      };
+
+      window.speechSynthesis.speak(utter);
+    }, 50);
   }
 
   function jumpToCard(cardKey) {
