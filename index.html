@@ -135,7 +135,6 @@
       border-color: #fbbf24;
       background: #78350f33;
     }
-    /* 가려진 카드는 내용만 깔끔하게 숨김 (안내 문구 없음) */
     .card.hidden-card .card-content {
       visibility: hidden;
     }
@@ -271,7 +270,8 @@
       color: #94a3b8;
       margin-bottom: 3px;
     }
-    .input-group input {
+    .input-group input,
+    .input-group textarea {
       width: 100%;
       padding: 10px;
       border-radius: 8px;
@@ -279,6 +279,30 @@
       background: #0f172a;
       color: #fff;
       font-size: 14px;
+      font-family: inherit;
+    }
+    .input-group textarea {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+      font-size: 12px;
+    }
+    .divider {
+      border: none;
+      border-top: 1px solid #334155;
+      margin: 16px 0;
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+    .helper-text {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.45;
+      margin-bottom: 8px;
     }
     .word-item {
       background: #0f172a;
@@ -454,8 +478,9 @@
         <div id="memorizedList"></div>
       </div>
 
-      <!-- 탭 4: 단어 추가 -->
+      <!-- 탭 4: 단어 추가 (개별 + 일괄) -->
       <div class="tab-panel" id="panel-add">
+        <div class="section-title">한 개씩 추가</div>
         <div class="input-group">
           <label>일본어 단어 (한자/표기)</label>
           <input id="in-word" placeholder="예: 橋 또는 辛い" />
@@ -484,6 +509,21 @@
           <input type="checkbox" id="in-focus" /> 추가할 때 중점 단어로 표시 (★)
         </label>
         <button class="btn btn-play" style="width:100%; padding:10px;" onclick="addWord()">+ 단어 추가</button>
+
+        <hr class="divider" />
+
+        <div class="section-title">여러 개 일괄 추가 (엑셀·메모장 붙여넣기)</div>
+        <div class="helper-text">
+          한 줄에 한 단어씩 입력하세요. <b>|</b> 기호 또는 엑셀 <b>탭(Tab)</b>으로 자동 구분됩니다.<br />
+          순서: <code>단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석</code>
+        </div>
+        <div class="input-group">
+          <textarea id="in-bulk" placeholder="確認 | かくにん | 확인 | メールを確認する。 | めーるをかくにんする。 | 이메일을 확인하다.&#10;準備 | じゅんび | 준비 | 旅行の準備をする。 | りょこうのじゅんびをする。 | 여행 준비를 하다."></textarea>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#fde047; margin:4px 0 10px;">
+          <input type="checkbox" id="in-bulk-focus" /> 일괄 추가할 단어 모두 중점(★)으로 표시
+        </label>
+        <button class="btn btn-good" style="width:100%; padding:10px;" onclick="addBulkWords()">+ 일괄 추가 실행</button>
       </div>
     </div>
   </div>
@@ -935,6 +975,69 @@
     document.getElementById('in-focus').checked = false;
     buildQueue();
     switchTab(focus ? 'focus' : 'pending');
+  }
+
+  function addBulkWords() {
+    const raw = document.getElementById('in-bulk').value.trim();
+    const focus = document.getElementById('in-bulk-focus').checked;
+    if (!raw) { alert('붙여넣을 단어 목록을 입력해 주세요.'); return; }
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const existingKeys = new Set(words.map(w => `${w.word}__${w.meaning}`));
+    const today = getToday();
+    let added = 0;
+    let skipped = 0;
+    const baseId = Date.now();
+
+    lines.forEach((line, idx) => {
+      // 파이프(|) 또는 엑셀 탭(\t) 구분 자동 인식
+      const sep = line.includes('|') ? '|' : '\t';
+      const cols = line.split(sep).map(c => c.trim());
+      const word = cols[0] || '';
+      const reading = cols[1] || '';
+      const meaning = cols[2] || '';
+      const example = cols[3] || '';
+      const exampleReading = cols[4] || '';
+      const exampleMeaning = cols[5] || '';
+
+      if (!word || !meaning) {
+        skipped++;
+        return;
+      }
+
+      const dupKey = `${word}__${meaning}`;
+      if (existingKeys.has(dupKey)) {
+        skipped++;
+        return;
+      }
+
+      existingKeys.add(dupKey);
+      words.push({
+        id: baseId + idx,
+        word,
+        reading,
+        meaning,
+        example: example || word,
+        exampleReading,
+        exampleMeaning: exampleMeaning || meaning,
+        level: 0,
+        nextReview: today,
+        excluded: false,
+        focus
+      });
+      added++;
+    });
+
+    if (added > 0) {
+      saveWords();
+      buildQueue();
+      document.getElementById('in-bulk').value = '';
+      document.getElementById('in-bulk-focus').checked = false;
+      alert(`${added}개 단어 추가 완료!${skipped > 0 ? ` (중복/형식오류 ${skipped}개 건너뜀)` : ''}`);
+      switchTab(focus ? 'focus' : 'pending');
+    } else {
+      alert(`추가된 단어가 없습니다. (중복 또는 형식 확인 필요: ${skipped}줄)\n\n형식: 단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석`);
+    }
   }
 
   function deleteWord(id) {
