@@ -21,7 +21,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .title { font-size: 18px; font-weight: 700; }
     .sub-info { font-size: 12px; color: #94a3b8; margin-top: 2px; }
@@ -43,7 +43,7 @@
       background: #1e293b;
       padding: 4px;
       border-radius: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
     .mode-btn {
       background: transparent;
@@ -63,6 +63,30 @@
     .mode-btn.active.test-mode {
       background: #f59e0b;
       color: #0f172a;
+    }
+
+    /* 난이도 필터 바 */
+    .diff-filter {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .diff-btn {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .diff-btn.active {
+      background: #6366f1;
+      color: #fff;
+      border-color: #818cf8;
     }
 
     /* 진행 바 */
@@ -85,7 +109,27 @@
     .badge-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+    }
+    .diff-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #312e81;
+      color: #c7d2fe;
+    }
+    .type-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    .type-pill.review {
+      background: #064e3b;
+      color: #6ee7b7;
     }
     .star-btn {
       background: transparent;
@@ -139,7 +183,6 @@
       visibility: hidden;
     }
 
-    /* 확인 테스트 모드에서는 한국어 -> 일본어 순서로 카드 배치 */
     .test-layout #card-meaning { order: 1; }
     .test-layout #card-word { order: 2; }
     .test-layout #card-exampleMeaning { order: 3; }
@@ -199,23 +242,49 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      font-size: 12px;
       color: #94a3b8;
       gap: 8px;
       flex-wrap: wrap;
+      margin-bottom: 8px;
     }
     .check-group {
       display: flex;
       gap: 10px;
       align-items: center;
     }
+    .limit-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .num-input {
+      width: 60px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .mini-apply-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
     select {
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid #334155;
       border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 13px;
+      padding: 4px 6px;
+      font-size: 12px;
     }
 
     /* 모달 & 탭 메뉴 */
@@ -271,6 +340,7 @@
       margin-bottom: 3px;
     }
     .input-group input,
+    .input-group select,
     .input-group textarea {
       width: 100%;
       padding: 10px;
@@ -327,10 +397,11 @@
       display: inline-block;
       padding: 2px 6px;
       border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 10px;
+      font-weight: 700;
       margin-left: 4px;
     }
+    .badge-diff { background: #312e81; color: #c7d2fe; }
     .badge-ok { background: #10b98133; color: #34d399; }
     .badge-ex { background: #64748b44; color: #cbd5e1; }
     .badge-focus { background: #facc1533; color: #fde047; }
@@ -354,7 +425,7 @@
   <header>
     <div>
       <div class="title">SRS 듣기 단어장</div>
-      <div class="sub-info" id="queueInfo">대기: 0 · 중점: 0 · 외움: 0</div>
+      <div class="sub-info" id="queueInfo">오늘: 0 (복습 0 + 새 0)</div>
     </div>
     <button class="icon-btn" onclick="openModal('focus')">메뉴 / 단어</button>
   </header>
@@ -365,10 +436,20 @@
     <button class="mode-btn test-mode" id="modeTestBtn" onclick="setMode('test')">확인 테스트 (한→일)</button>
   </div>
 
+  <!-- 난이도 필터 -->
+  <div class="diff-filter">
+    <button class="diff-btn active" id="diff-ALL" onclick="setDiffFilter('ALL')">전체</button>
+    <button class="diff-btn" id="diff-N3" onclick="setDiffFilter('N3')">N3</button>
+    <button class="diff-btn" id="diff-N2" onclick="setDiffFilter('N2')">N2</button>
+    <button class="diff-btn" id="diff-N1" onclick="setDiffFilter('N1')">N1</button>
+  </div>
+
   <div class="progress-wrap" id="progressWrap">
     <div class="step-badge" id="stepBadge">
       <span id="stepText">대기 중</span>
       <div class="badge-right">
+        <span class="type-pill" id="wordTypeBadge">새 단어</span>
+        <span class="diff-pill" id="wordDiffBadge">N3</span>
         <button class="star-btn" id="currentStarBtn" onclick="toggleCurrentFocus()" title="중점 단어로 표시">☆</button>
         <span id="wordLevelBadge">Lv.0</span>
       </div>
@@ -406,8 +487,8 @@
   </div>
 
   <div id="emptyArea" class="empty-state" style="display:none;">
-    <p id="emptyTitle" style="font-size:16px; color:#f8fafc; margin-bottom:8px;">오늘 복습할 단어를 모두 끝냈습니다.</p>
-    <p style="font-size:13px;">우측 상단 [메뉴 / 단어]에서 중점·외운 단어를 확인하거나 새 단어를 추가할 수 있습니다.</p>
+    <p id="emptyTitle" style="font-size:16px; color:#f8fafc; margin-bottom:8px;">오늘 설정한 학습량을 모두 끝냈습니다.</p>
+    <p id="emptySub" style="font-size:13px;">내일 새 단어 할당량이 다시 충전됩니다. 더 외우려면 하단 [하루 새 단어] 숫자를 늘려보세요.</p>
   </div>
 
   <div class="controls">
@@ -427,6 +508,14 @@
         <label><input type="checkbox" id="readingToggle" checked onchange="toggleReadingVisibility()" /> あ 히라가나</label>
         <label><input type="checkbox" id="focusOnlyToggle" onchange="buildQueue()" /> ★ 중점만</label>
         <label><input type="checkbox" id="shuffleToggle" onchange="buildQueue()" /> 랜덤</label>
+      </div>
+    </div>
+
+    <div class="options-row" style="margin-bottom:0;">
+      <div class="limit-group">
+        <span>하루 새 단어:</span>
+        <input type="number" id="dailyNewInput" class="num-input" min="0" max="9999" value="20" onchange="applyDailyLimit()" />
+        <button class="mini-apply-btn" onclick="applyDailyLimit()">적용</button>
       </div>
       <div>
         속도:
@@ -482,6 +571,14 @@
       <div class="tab-panel" id="panel-add">
         <div class="section-title">한 개씩 추가</div>
         <div class="input-group">
+          <label>난이도</label>
+          <select id="in-diff">
+            <option value="N3">N3</option>
+            <option value="N2" selected>N2</option>
+            <option value="N1">N1</option>
+          </select>
+        </div>
+        <div class="input-group">
           <label>일본어 단어 (한자/표기)</label>
           <input id="in-word" placeholder="예: 橋 또는 辛い" />
         </div>
@@ -515,10 +612,18 @@
         <div class="section-title">여러 개 일괄 추가 (엑셀·메모장 붙여넣기)</div>
         <div class="helper-text">
           한 줄에 한 단어씩 입력하세요. <b>|</b> 기호 또는 엑셀 <b>탭(Tab)</b>으로 자동 구분됩니다.<br />
-          순서: <code>단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석</code>
+          순서: <code>단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석 | 난이도(선택)</code>
         </div>
         <div class="input-group">
-          <textarea id="in-bulk" placeholder="確認 | かくにん | 확인 | メールを確認する。 | めーるをかくにんする。 | 이메일을 확인하다.&#10;準備 | じゅんび | 준비 | 旅行の準備をする。 | りょこうのじゅんびをする。 | 여행 준비를 하다."></textarea>
+          <label>기본 난이도 (줄 끝에 난이도를 안 적었을 때 적용)</label>
+          <select id="in-bulk-diff">
+            <option value="N3">N3</option>
+            <option value="N2" selected>N2</option>
+            <option value="N1">N1</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <textarea id="in-bulk" placeholder="確認 | かくにん | 확인 | メールを確認する。 | めーるをかくにんする。 | 이메일을 확인하다. | N3&#10;維持 | いじ | 유지 | 健康を維持する。 | けんこうをいじする。 | 건강을 유지하다. | N2"></textarea>
         </div>
         <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:#fde047; margin:4px 0 10px;">
           <input type="checkbox" id="in-bulk-focus" /> 일괄 추가할 단어 모두 중점(★)으로 표시
@@ -530,6 +635,8 @@
 
 <script>
   const STORAGE_KEY = 'srs_vocab_8step_v1';
+  const SETTINGS_KEY = 'srs_vocab_settings_v1';
+  const PROGRESS_KEY = 'srs_vocab_daily_progress_v1';
   const INTERVALS = [1, 3, 7, 14, 30];
 
   const STUDY_SEQUENCE = [
@@ -551,22 +658,83 @@
   ];
 
   const DEFAULT_WORDS = [
-    { id: 1, word: '食べる', reading: 'たべる', meaning: '먹다', example: '朝ごはんを食べる。', exampleReading: 'あさごはんをたべる。', exampleMeaning: '아침밥을 먹다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
-    { id: 2, word: '約束', reading: 'やくそく', meaning: '약속', example: '友達との約束を守る。', exampleReading: 'ともだちとのやくそくをまもる。', exampleMeaning: '친구와의 약속을 지키다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
-    { id: 3, word: '橋', reading: 'はし', meaning: '다리 (건너는 곳)', example: '長い橋を渡る。', exampleReading: 'ながいはしをわたる。', exampleMeaning: '긴 다리를 건너다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
-    { id: 4, word: '箸', reading: 'はし', meaning: '젓가락', example: '箸でご飯を食べる。', exampleReading: 'はしでごはんをたべる。', exampleMeaning: '젓가락으로 밥을 먹다.', level: 0, nextReview: getToday(), excluded: false, focus: false }
+    { id: 1, diff: 'N3', word: '食べる', reading: 'たべる', meaning: '먹다', example: '朝ごはんを食べる。', exampleReading: 'あさごはんをたべる。', exampleMeaning: '아침밥을 먹다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
+    { id: 2, diff: 'N3', word: '約束', reading: 'やくそく', meaning: '약속', example: '友達との約束を守る。', exampleReading: 'ともだちとのやくそくをまもる。', exampleMeaning: '친구와의 약속을 지키다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
+    { id: 3, diff: 'N2', word: '維持', reading: 'いじ', meaning: '유지', example: '健康を維持する。', exampleReading: 'けんこうをいじする。', exampleMeaning: '건강을 유지하다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
+    { id: 4, diff: 'N1', word: '把握', reading: 'はあく', meaning: '파악', example: '状況を正確に把握する。', exampleReading: 'じょうきょうをせいかくにはあくする。', exampleMeaning: '상황을 정확히 파악하다.', level: 0, nextReview: getToday(), excluded: false, focus: false }
   ];
 
   let words = loadWords();
   let queue = [];
+  let reviewCountToday = 0;
+  let newCountToday = 0;
+  let dailyNewLimit = 20;
   let currentIndex = 0;
   let currentStep = 0;
   let currentMode = 'study';
+  let currentDiff = 'ALL';
   let revealedKeys = new Set();
   let isPlaying = false;
   let timerId = null;
   let speakTimerId = null;
   let cachedVoices = [];
+
+  function getToday() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function addDays(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      if (typeof saved.dailyNewLimit === 'number' && saved.dailyNewLimit >= 0) {
+        dailyNewLimit = saved.dailyNewLimit;
+      }
+    } catch (e) {}
+    document.getElementById('dailyNewInput').value = String(dailyNewLimit);
+  }
+
+  function applyDailyLimit() {
+    const input = document.getElementById('dailyNewInput');
+    let val = parseInt(input.value, 10);
+    if (isNaN(val) || val < 0) val = 0;
+    dailyNewLimit = val;
+    input.value = String(val);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ dailyNewLimit }));
+    buildQueue();
+  }
+
+  function getDailyNewDone() {
+    const today = getToday();
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+      if (saved.date === today && typeof saved.newDone === 'number') {
+        return saved.newDone;
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function incrementDailyNewDone() {
+    const today = getToday();
+    const done = getDailyNewDone() + 1;
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: today, newDone: done }));
+  }
+
+  function resetDailyNewDone() {
+    const today = getToday();
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: today, newDone: 0 }));
+  }
+
+  function normalizeDiff(val) {
+    const v = (val || '').toString().trim().toUpperCase();
+    return ['N3', 'N2', 'N1'].includes(v) ? v : 'N3';
+  }
 
   function loadVoices() {
     cachedVoices = window.speechSynthesis.getVoices() || [];
@@ -608,6 +776,17 @@
     });
   }
 
+  function setDiffFilter(diff) {
+    if (currentDiff === diff) return;
+    currentDiff = diff;
+    ['ALL', 'N3', 'N2', 'N1'].forEach(d => {
+      document.getElementById('diff-' + d).classList.toggle('active', d === diff);
+    });
+    currentIndex = 0;
+    buildQueue();
+    if (isPlaying && queue.length > 0) playStep();
+  }
+
   function setMode(mode) {
     if (currentMode === mode) return;
     currentMode = mode;
@@ -637,22 +816,13 @@
     barsEl.innerHTML = seq.map(() => '<div class="bar"></div>').join('');
   }
 
-  function getToday() {
-    return new Date().toISOString().split('T')[0];
-  }
-
-  function addDays(days) {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
-  }
-
   function loadWords() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return [...DEFAULT_WORDS];
     try {
       const parsed = JSON.parse(saved).map(w => ({
         ...w,
+        diff: normalizeDiff(w.diff),
         focus: !!w.focus,
         reading: w.reading || '',
         exampleReading: w.exampleReading || ''
@@ -683,17 +853,40 @@
     document.getElementById('studyArea').classList.toggle('hide-reading', !show);
   }
 
+  function matchesDiff(w) {
+    return currentDiff === 'ALL' || w.diff === currentDiff;
+  }
+
   function buildQueue() {
     const today = getToday();
     const focusOnly = document.getElementById('focusOnlyToggle').checked;
+    const shuffle = document.getElementById('shuffleToggle').checked;
+
     if (focusOnly) {
-      queue = words.filter(w => w.focus && !w.excluded);
+      queue = words.filter(w => w.focus && !w.excluded && matchesDiff(w));
+      if (shuffle) queue.sort(() => Math.random() - 0.5);
+      reviewCountToday = queue.filter(w => w.level > 0).length;
+      newCountToday = queue.length - reviewCountToday;
     } else {
-      queue = words.filter(w => !w.excluded && w.nextReview <= today);
+      const due = words.filter(w => !w.excluded && w.nextReview <= today && matchesDiff(w));
+      const reviews = due.filter(w => w.level > 0);
+      const news = due.filter(w => w.level === 0);
+
+      if (shuffle) {
+        reviews.sort(() => Math.random() - 0.5);
+        news.sort(() => Math.random() - 0.5);
+      }
+
+      // 오늘 이미 통과시킨 새 단어 개수를 빼고 남은 할당량만큼만 가져옴
+      const newDone = getDailyNewDone();
+      const remainingNewQuota = Math.max(0, dailyNewLimit - newDone);
+      const limitedNews = news.slice(0, remainingNewQuota);
+
+      queue = [...reviews, ...limitedNews];
+      reviewCountToday = reviews.length;
+      newCountToday = limitedNews.length;
     }
-    if (document.getElementById('shuffleToggle').checked) {
-      queue.sort(() => Math.random() - 0.5);
-    }
+
     if (currentIndex >= queue.length) currentIndex = 0;
     currentStep = 0;
     resetRevealed();
@@ -702,10 +895,10 @@
 
   function renderCurrent() {
     const seq = getSequence();
-    const focusCount = words.filter(w => w.focus && !w.excluded).length;
-    const memCount = words.filter(isMemorized).length;
-    const pendingCount = words.filter(w => !isMemorized(w)).length;
-    document.getElementById('queueInfo').textContent = `대기: ${pendingCount} · 중점: ${focusCount} · 외움: ${memCount}`;
+    const diffPrefix = currentDiff === 'ALL' ? '' : `[${currentDiff}] `;
+    const newDone = getDailyNewDone();
+    document.getElementById('queueInfo').textContent =
+      `${diffPrefix}남은: ${queue.length} (복습 ${reviewCountToday} + 새 ${newCountToday}) · 오늘새단어 ${newDone}/${dailyNewLimit}`;
 
     const studyArea = document.getElementById('studyArea');
     const emptyArea = document.getElementById('emptyArea');
@@ -716,10 +909,15 @@
       studyArea.style.display = 'none';
       emptyArea.style.display = 'block';
       document.getElementById('emptyTitle').textContent = focusOnly
-        ? '표시해 둔 중점 단어가 없습니다.'
-        : '오늘 복습할 단어를 모두 끝냈습니다.';
+        ? '선택한 조건의 중점 단어가 없습니다.'
+        : '오늘 설정한 학습량을 모두 끝냈습니다.';
+      document.getElementById('emptySub').textContent = focusOnly
+        ? '단어 옆의 ☆ 버튼을 눌러 중점 단어를 추가해 보세요.'
+        : `오늘 새 단어 ${newDone}/${dailyNewLimit}개를 완료했습니다. 더 외우려면 하단 숫자를 늘려보세요.`;
       document.getElementById('stepText').textContent = '완료';
       document.getElementById('wordLevelBadge').textContent = '-';
+      document.getElementById('wordDiffBadge').style.visibility = 'hidden';
+      document.getElementById('wordTypeBadge').style.visibility = 'hidden';
       document.getElementById('currentStarBtn').style.visibility = 'hidden';
       updateBars(-1);
       return;
@@ -727,6 +925,8 @@
 
     studyArea.style.display = 'flex';
     emptyArea.style.display = 'none';
+    document.getElementById('wordDiffBadge').style.visibility = 'visible';
+    document.getElementById('wordTypeBadge').style.visibility = 'visible';
     document.getElementById('currentStarBtn').style.visibility = 'visible';
 
     const item = queue[currentIndex];
@@ -737,6 +937,12 @@
     document.getElementById('text-exampleReading').textContent = item.exampleReading || '';
     document.getElementById('text-exampleMeaning').textContent = item.exampleMeaning;
     document.getElementById('wordLevelBadge').textContent = `Lv.${item.level}`;
+    document.getElementById('wordDiffBadge').textContent = item.diff || 'N3';
+
+    const typeBadge = document.getElementById('wordTypeBadge');
+    const isReview = item.level > 0;
+    typeBadge.textContent = isReview ? '복습' : '새 단어';
+    typeBadge.classList.toggle('review', isReview);
 
     const starBtn = document.getElementById('currentStarBtn');
     starBtn.textContent = item.focus ? '★' : '☆';
@@ -912,10 +1118,17 @@
   function markGood() {
     if (queue.length === 0) return;
     const item = queue[currentIndex];
+    const wasNew = item.level === 0;
     const days = INTERVALS[Math.min(item.level, INTERVALS.length - 1)];
     item.level++;
     item.nextReview = addDays(days);
     saveWords();
+
+    // 새 단어를 처음 통과시켰을 때만 오늘 새 단어 완료 카운트 증가
+    if (wasNew) {
+      incrementDailyNewDone();
+    }
+
     currentStep = 0;
     buildQueue();
     if (isPlaying && queue.length > 0) playStep();
@@ -948,6 +1161,7 @@
   }
 
   function addWord() {
+    const diff = normalizeDiff(document.getElementById('in-diff').value);
     const w = document.getElementById('in-word').value.trim();
     const r = document.getElementById('in-reading').value.trim();
     const m = document.getElementById('in-meaning').value.trim();
@@ -959,6 +1173,7 @@
 
     words.push({
       id: Date.now(),
+      diff,
       word: w,
       reading: r,
       meaning: m,
@@ -979,6 +1194,7 @@
 
   function addBulkWords() {
     const raw = document.getElementById('in-bulk').value.trim();
+    const defaultDiff = normalizeDiff(document.getElementById('in-bulk-diff').value);
     const focus = document.getElementById('in-bulk-focus').checked;
     if (!raw) { alert('붙여넣을 단어 목록을 입력해 주세요.'); return; }
 
@@ -990,7 +1206,6 @@
     const baseId = Date.now();
 
     lines.forEach((line, idx) => {
-      // 파이프(|) 또는 엑셀 탭(\t) 구분 자동 인식
       const sep = line.includes('|') ? '|' : '\t';
       const cols = line.split(sep).map(c => c.trim());
       const word = cols[0] || '';
@@ -999,6 +1214,7 @@
       const example = cols[3] || '';
       const exampleReading = cols[4] || '';
       const exampleMeaning = cols[5] || '';
+      const diff = cols[6] ? normalizeDiff(cols[6]) : defaultDiff;
 
       if (!word || !meaning) {
         skipped++;
@@ -1014,6 +1230,7 @@
       existingKeys.add(dupKey);
       words.push({
         id: baseId + idx,
+        diff,
         word,
         reading,
         meaning,
@@ -1036,7 +1253,7 @@
       alert(`${added}개 단어 추가 완료!${skipped > 0 ? ` (중복/형식오류 ${skipped}개 건너뜀)` : ''}`);
       switchTab(focus ? 'focus' : 'pending');
     } else {
-      alert(`추가된 단어가 없습니다. (중복 또는 형식 확인 필요: ${skipped}줄)\n\n형식: 단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석`);
+      alert(`추가된 단어가 없습니다. (중복 또는 형식 확인 필요: ${skipped}줄)\n\n형식: 단어 | 히라가나 | 뜻 | 예문 | 예문히라가나 | 예문해석 | 난이도`);
     }
   }
 
@@ -1060,18 +1277,20 @@
   }
 
   function resetProgress() {
-    if (!confirm('모든 단어의 복습 날짜와 제외 상태를 초기화할까요?')) return;
+    if (!confirm('모든 단어의 복습 날짜, 제외 상태, 오늘 학습 카운트를 초기화할까요?')) return;
     const today = getToday();
     words.forEach(w => { w.level = 0; w.nextReview = today; w.excluded = false; });
+    resetDailyNewDone();
     saveWords();
     buildQueue();
     renderWordLists();
   }
 
   function renderWordLists() {
-    const pending = words.filter(w => !isMemorized(w));
-    const focusWords = words.filter(w => w.focus && !w.excluded);
-    const memorized = words.filter(isMemorized);
+    const scoped = words.filter(matchesDiff);
+    const pending = scoped.filter(w => !isMemorized(w));
+    const focusWords = scoped.filter(w => w.focus && !w.excluded);
+    const memorized = scoped.filter(isMemorized);
 
     document.getElementById('tab-pending').textContent = `대기 (${pending.length})`;
     document.getElementById('tab-focus').textContent = `중점 (${focusWords.length})`;
@@ -1079,11 +1298,12 @@
 
     const pendingEl = document.getElementById('pendingList');
     pendingEl.innerHTML = pending.length === 0
-      ? '<div class="empty-mini">오늘 학습 대기 중인 단어가 없습니다.</div>'
+      ? '<div class="empty-mini">해당 난이도에 학습 대기 중인 단어가 없습니다.</div>'
       : pending.map(w => `
           <div class="word-item">
             <div>
               <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
               <small>Lv.${w.level} · ${w.example}</small>
             </div>
             <div class="word-actions">
@@ -1100,6 +1320,7 @@
           <div class="word-item">
             <div>
               <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
               <span class="badge badge-focus">중점</span>
               <small>Lv.${w.level} · ${w.example}</small>
             </div>
@@ -1117,6 +1338,7 @@
           <div class="word-item">
             <div>
               <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
               ${w.excluded ? '<span class="badge badge-ex">완전 제외</span>' : `<span class="badge badge-ok">Lv.${w.level}</span>`}
               <small>${w.excluded ? '수동으로 숨김 처리됨' : `다음 복습일: ${w.nextReview}`}</small>
             </div>
@@ -1129,6 +1351,7 @@
         `).join('');
   }
 
+  loadSettings();
   buildBars();
   buildQueue();
 </script>
