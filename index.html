@@ -1563,7 +1563,7 @@
     return d.toISOString().split('T')[0];
   }
 
-    function normalizeDiff(val) {
+      function normalizeDiff(val) {
     const v = (val || '').toString().trim().toUpperCase();
     return LEVELS.includes(v) ? v : 'N5';
   }
@@ -2311,4 +2311,87 @@
     const today = getToday();
     words.forEach(w => {
       w.level = 0;
-      w.nextReview =
+      w.nextReview = today;
+      w.testLevel = 0;
+      w.testNextReview = today;
+      w.excluded = false;
+    });
+    resetDailyNewDone();
+    saveWords();
+    renderHome();
+    if (document.getElementById('studyView').style.display === 'flex') buildQueue();
+    renderWordLists();
+  }
+
+  function renderWordLists() {
+    const inHome = document.getElementById('homeView').style.display !== 'none';
+    const scoped = words.filter(w =>
+      (w.lang || 'japanese') === currentLang
+      && (w.type || 'vocab') === currentType
+      && (inHome || currentDiff === 'ALL' || w.diff === currentDiff)
+    );
+    const pending = scoped.filter(w => !isMemorized(w));
+    const focusWords = scoped.filter(w => w.focus && !w.excluded);
+    const memorized = scoped.filter(isMemorized);
+
+    document.getElementById('tab-pending').textContent = `대기 (${pending.length})`;
+    document.getElementById('tab-focus').textContent = `중점 (${focusWords.length})`;
+    document.getElementById('tab-memorized').textContent = `외움 (${memorized.length})`;
+
+    document.getElementById('pendingList').innerHTML = pending.length === 0
+      ? '<div class="empty-mini">학습 대기 중인 항목이 없습니다.</div>'
+      : pending.map(w => `
+          <div class="word-item">
+            <div>
+              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
+              <small>Lv.${getItemLevel(w)} · ${w.example}</small>
+            </div>
+            <div class="word-actions">
+              <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
+              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e;" onclick="deleteWord('${w.id}')">삭제</button>
+            </div>
+          </div>
+        `).join('');
+
+    document.getElementById('focusList').innerHTML = focusWords.length === 0
+      ? '<div class="empty-mini">아직 표시한 중점 항목이 없습니다.</div>'
+      : focusWords.map(w => `
+          <div class="word-item">
+            <div>
+              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
+              <span class="badge badge-focus">중점</span>
+              <small>Lv.${getItemLevel(w)} · ${w.example}</small>
+            </div>
+            <div class="word-actions">
+              <button class="star-btn active" onclick="toggleFocusById('${w.id}')">★</button>
+              ${getItemNextReview(w) > getToday() ? `<button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#38bdf8;" onclick="restoreWord('${w.id}')">복구</button>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+    document.getElementById('memorizedList').innerHTML = memorized.length === 0
+      ? '<div class="empty-mini">아직 외운 항목이 없습니다.</div>'
+      : memorized.map(w => `
+          <div class="word-item">
+            <div>
+              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <span class="badge badge-diff">${w.diff}</span>
+              ${w.excluded ? '<span class="badge badge-ex">완전 제외</span>' : `<span class="badge badge-ok">Lv.${getItemLevel(w)}</span>`}
+              <small>${w.excluded ? '수동으로 숨김 처리됨' : `다음 복습일: ${getItemNextReview(w)}`}</small>
+            </div>
+            <div class="word-actions">
+              <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
+              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#38bdf8;" onclick="restoreWord('${w.id}')">복구</button>
+              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e;" onclick="deleteWord('${w.id}')">삭제</button>
+            </div>
+          </div>
+        `).join('');
+  }
+
+  loadSettings();
+  renderLangView();
+</script>
+</body>
+</html>
