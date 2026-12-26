@@ -1663,6 +1663,9 @@
     const btn = document.getElementById('playBtn');
     btn.textContent = '⏸ 일시정지';
     btn.classList.add('playing');
+    // 백그라운드 세션 유지용 무음 오디오 시작
+    silenceAudio.play().catch(() => {});
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     playStep();
   }
 
@@ -1672,7 +1675,9 @@
     clearTimeout(speakTimerId);
     currentAudio.pause();
     currentAudio.currentTime = 0;
+    silenceAudio.pause();
     window.speechSynthesis.cancel();
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
     const btn = document.getElementById('playBtn');
     btn.textContent = '▶ 재생 시작';
     btn.classList.remove('playing');
@@ -1714,6 +1719,7 @@
     document.getElementById('stepText').textContent = step.label;
     highlightCard(step.key);
     updateBars(currentStep);
+    updateMediaSession(item, step);    
 
     const textToSpeak = (item[step.speakKey] && item[step.speakKey].trim())
       ? item[step.speakKey].trim()
