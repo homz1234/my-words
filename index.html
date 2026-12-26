@@ -1563,15 +1563,34 @@
     return d.toISOString().split('T')[0];
   }
 
-  function normalizeDiff(val) {
+    function normalizeDiff(val) {
     const v = (val || '').toString().trim().toUpperCase();
     return LEVELS.includes(v) ? v : 'N5';
   }
+
+  // ===== 모드별 진도 헬퍼 (학습 ↔ 테스트 완전 분리) =====
+  function getItemLevel(w, mode = currentMode) {
+    return mode === 'test' ? (w.testLevel || 0) : (w.level || 0);
+  }
+  function getItemNextReview(w, mode = currentMode) {
+    return mode === 'test' ? (w.testNextReview || getToday()) : (w.nextReview || getToday());
+  }
+  function setItemProgress(w, lv, nextDate, mode = currentMode) {
+    if (mode === 'test') {
+      w.testLevel = lv;
+      w.testNextReview = nextDate;
+    } else {
+      w.level = lv;
+      w.nextReview = nextDate;
+    }
+  }
+
   function saveRates() {
-    const jaRate = parseFloat(document.getElementById('jaRateSelect').value);
-    const koRate = parseFloat(document.getElementById('koRateSelect').value);
+    const jaRate = parseFloat(document.getElementById('jaRateSelect').value) || 1.0;
+    const koRate = parseFloat(document.getElementById('koRateSelect').value) || 1.0;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ dailyNewLimit, jaRate, koRate }));
   }
+
   function loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -1580,8 +1599,6 @@
       }
       if (saved.jaRate) document.getElementById('jaRateSelect').value = String(saved.jaRate);
       if (saved.koRate) document.getElementById('koRateSelect').value = String(saved.koRate);
-
-
     } catch (e) {}
     document.getElementById('dailyNewInput').value = String(dailyNewLimit);
     document.getElementById('homeDailyNewInput').value = String(dailyNewLimit);
@@ -1594,31 +1611,46 @@
     dailyNewLimit = val;
     document.getElementById('dailyNewInput').value = String(val);
     document.getElementById('homeDailyNewInput').value = String(val);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ dailyNewLimit }));
+    const jaRate = parseFloat(document.getElementById('jaRateSelect').value) || 1.0;
+    const koRate = parseFloat(document.getElementById('koRateSelect').value) || 1.0;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ dailyNewLimit, jaRate, koRate }));
     renderHome();
     if (document.getElementById('studyView').style.display === 'flex') buildQueue();
   }
 
   function getDailyNewDone() {
     const today = getToday();
+    const key = currentMode === 'test' ? `${PROGRESS_KEY}_test` : PROGRESS_KEY;
     try {
-      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+      const saved = JSON.parse(localStorage.getItem(key) || '{}');
       if (saved.date === today && typeof saved.newDone === 'number') return saved.newDone;
     } catch (e) {}
     return 0;
   }
 
   function incrementDailyNewDone() {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: getToday(), newDone: getDailyNewDone() + 1 }));
+    const key = currentMode === 'test' ? `${PROGRESS_KEY}_test` : PROGRESS_KEY;
+    localStorage.setItem(key, JSON.stringify({ date: getToday(), newDone: getDailyNewDone() + 1 }));
   }
 
   function resetDailyNewDone() {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: getToday(), newDone: 0 }));
+    const today = getToday();
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: today, newDone: 0 }));
+    localStorage.setItem(`${PROGRESS_KEY}_test`, JSON.stringify({ date: today, newDone: 0 }));
   }
 
   function loadWords() {
+    const today = getToday();
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return [...DEFAULT_WORDS];
+    if (!saved) {
+      return DEFAULT_WORDS.map(dw => ({
+        ...dw,
+        level: dw.level || 0,
+        nextReview: dw.nextReview || today,
+        testLevel: dw.testLevel || 0,
+        testNextReview: dw.testNextReview || today
+      }));
+    }
     try {
       const parsed = JSON.parse(saved).map(w => ({
         ...w,
@@ -1629,12 +1661,24 @@
         diff: normalizeDiff(w.diff),
         focus: !!w.focus,
         reading: w.reading || '',
-        exampleReading: w.exampleReading || ''
+        exampleReading: w.exampleReading || '',
+        level: w.level || 0,
+        nextReview: w.nextReview || today,
+        testLevel: w.testLevel || 0,
+        testNextReview: w.testNextReview || today
       }));
       const existingIds = new Set(parsed.map(w => String(w.id)));
       const merged = [...parsed];
       DEFAULT_WORDS.forEach(dw => {
-        if (!existingIds.has(String(dw.id))) merged.push({ ...dw, nextReview: getToday() });
+        if (!existingIds.has(String(dw.id))) {
+          merged.push({
+            ...dw,
+            level: 0,
+            nextReview: today,
+            testLevel: 0,
+            testNextReview: today
+          });
+        }
       });
       return merged;
     } catch (e) {
@@ -1647,7 +1691,7 @@
   }
 
   function isMemorized(w) {
-    return w.excluded || w.nextReview > getToday();
+    return w.excluded || getItemNextReview(w) > getToday();
   }
 
   function matchesScope(w) {
@@ -1686,7 +1730,13 @@
 
   function renderHome() {
     const today = getToday();
-    const newDone = getDailyNewDone();
+    const newDone = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}');
+        if (saved.date === today && typeof saved.newDone === 'number') return saved.newDone;
+      } catch (e) {}
+      return 0;
+    })();
     const remQuota = Math.max(0, dailyNewLimit - newDone);
     const typeLabel = currentType === 'grammar' ? '문법' : '단어';
     document.getElementById('homeQuotaText').textContent = `${newDone} / ${dailyNewLimit}`;
@@ -1707,8 +1757,8 @@
         && (w.type || 'vocab') === currentType
         && (d.isAll || w.diff === d.key)
       );
-      const dueReviews = scoped.filter(w => w.level > 0 && w.nextReview <= today).length;
-      const dueNews = scoped.filter(w => w.level === 0 && w.nextReview <= today).length;
+      const dueReviews = scoped.filter(w => (w.level || 0) > 0 && (w.nextReview || today) <= today).length;
+      const dueNews = scoped.filter(w => (w.level || 0) === 0 && (w.nextReview || today) <= today).length;
       const todayNews = Math.min(dueNews, remQuota);
       return `
         <button class="deck-card ${currentType === 'grammar' ? 'grammar-card' : ''}" onclick="openDeck('${d.key}')">
@@ -1783,8 +1833,8 @@
   function setMode(mode) {
     if (currentMode === mode) return;
     currentMode = mode;
+    currentIndex = 0;
     currentStep = 0;
-    resetRevealed();
 
     document.getElementById('modeStudyBtn').classList.toggle('active', mode === 'study');
     document.getElementById('modeTestBtn').classList.toggle('active', mode === 'test');
@@ -1793,8 +1843,8 @@
     document.getElementById('studyArea').classList.toggle('test-layout', mode === 'test');
 
     buildBars();
-    applyVisibility();
-    if (isPlaying) playStep();
+    buildQueue();
+    if (isPlaying && queue.length > 0) playStep();
     else {
       document.getElementById('stepText').textContent = mode === 'test' ? '확인 테스트 대기' : '대기 중';
       highlightCard(null);
@@ -1821,12 +1871,12 @@
     if (focusOnly) {
       queue = words.filter(w => w.focus && !w.excluded && matchesScope(w));
       if (shuffle) queue.sort(() => Math.random() - 0.5);
-      reviewCountToday = queue.filter(w => w.level > 0).length;
+      reviewCountToday = queue.filter(w => getItemLevel(w) > 0).length;
       newCountToday = queue.length - reviewCountToday;
     } else {
-      const due = words.filter(w => !w.excluded && w.nextReview <= today && matchesScope(w));
-      const reviews = due.filter(w => w.level > 0);
-      const news = due.filter(w => w.level === 0);
+      const due = words.filter(w => !w.excluded && getItemNextReview(w) <= today && matchesScope(w));
+      const reviews = due.filter(w => getItemLevel(w) > 0);
+      const news = due.filter(w => getItemLevel(w) === 0);
 
       if (shuffle) {
         reviews.sort(() => Math.random() - 0.5);
@@ -1850,8 +1900,9 @@
   function renderCurrent() {
     const seq = getSequence();
     const newDone = getDailyNewDone();
+    const modeLabel = currentMode === 'test' ? '[테스트] ' : '';
     document.getElementById('queueInfo').textContent =
-      `남은: ${queue.length} (복습 ${reviewCountToday} + 새 ${newCountToday}) · 오늘새 ${newDone}/${dailyNewLimit}`;
+      `${modeLabel}남은: ${queue.length} (복습 ${reviewCountToday} + 새 ${newCountToday}) · 오늘새 ${newDone}/${dailyNewLimit}`;
 
     const studyArea = document.getElementById('studyArea');
     const emptyArea = document.getElementById('emptyArea');
@@ -1863,7 +1914,7 @@
       emptyArea.style.display = 'block';
       document.getElementById('emptyTitle').textContent = focusOnly
         ? '표시된 중점 항목이 없습니다.'
-        : '오늘 설정한 학습량을 모두 끝냈습니다.';
+        : (currentMode === 'test' ? '오늘 확인 테스트를 모두 끝냈습니다.' : '오늘 설정한 학습량을 모두 끝냈습니다.');
       document.getElementById('emptySub').textContent = focusOnly
         ? '항목 옆의 ☆ 버튼을 눌러 중점으로 추가해 보세요.'
         : `오늘 새 항목 ${newDone}/${dailyNewLimit}개를 완료했습니다.`;
@@ -1883,17 +1934,18 @@
     document.getElementById('currentStarBtn').style.visibility = 'visible';
 
     const item = queue[currentIndex];
+    const lv = getItemLevel(item);
     document.getElementById('text-word').textContent = item.word;
     document.getElementById('text-reading').textContent = item.reading || '';
     document.getElementById('text-meaning').textContent = item.meaning;
     document.getElementById('text-example').textContent = item.example;
     document.getElementById('text-exampleReading').textContent = item.exampleReading || '';
     document.getElementById('text-exampleMeaning').textContent = item.exampleMeaning;
-    document.getElementById('wordLevelBadge').textContent = `Lv.${item.level}`;
+    document.getElementById('wordLevelBadge').textContent = `Lv.${lv}`;
     document.getElementById('wordDiffBadge').textContent = item.diff || 'N5';
 
     const typeBadge = document.getElementById('wordTypeBadge');
-    const isReview = item.level > 0;
+    const isReview = lv > 0;
     typeBadge.textContent = isReview ? '복습' : '새 항목';
     typeBadge.classList.toggle('review', isReview);
 
@@ -1947,7 +1999,6 @@
     const btn = document.getElementById('playBtn');
     btn.textContent = '⏸ 일시정지';
     btn.classList.add('playing');
-    // 백그라운드 세션 유지용 무음 오디오 시작
     silenceAudio.play().catch(() => {});
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     playStep();
@@ -2003,7 +2054,7 @@
     document.getElementById('stepText').textContent = step.label;
     highlightCard(step.key);
     updateBars(currentStep);
-    updateMediaSession(item, step);    
+    updateMediaSession(item, step);
 
     const textToSpeak = (item[step.speakKey] && item[step.speakKey].trim())
       ? item[step.speakKey].trim()
@@ -2011,15 +2062,17 @@
 
     if (!textToSpeak) { advanceNextStep(step.pause); return; }
 
-    // 오디오 경로: audio/{lang}/{diff}/{type}/{no}_{key}.{ext}
     const ext = step.lang === 'ja-JP' ? 'wav' : 'mp3';
     const langFolder = item.lang || 'japanese';
     const typeFolder = item.type || 'vocab';
     const fileNo = item.no || item.id;
     const audioPath = `audio/${langFolder}/${item.diff}/${typeFolder}/${fileNo}_${step.key}.${ext}?v=${AUDIO_VER}`;
-    const rate = step.lang === 'ja-JP'
-  ? parseFloat(document.getElementById('jaRateSelect').value)
-  : parseFloat(document.getElementById('koRateSelect').value);
+    // 드롭다운 값이 비어 있어도 1.0x로 안전 재생
+    const rate = parseFloat(
+      step.lang === 'ja-JP'
+        ? document.getElementById('jaRateSelect').value
+        : document.getElementById('koRateSelect').value
+    ) || 1.0;
 
     speakTimerId = setTimeout(() => {
       if (!isPlaying) return;
@@ -2075,8 +2128,7 @@
 
   function markAgain() {
     if (queue.length === 0) return;
-    queue[currentIndex].level = 0;
-    queue[currentIndex].nextReview = getToday();
+    setItemProgress(queue[currentIndex], 0, getToday());
     saveWords();
     nextWord();
   }
@@ -2084,10 +2136,10 @@
   function markGood() {
     if (queue.length === 0) return;
     const item = queue[currentIndex];
-    const wasNew = item.level === 0;
-    const days = INTERVALS[Math.min(item.level, INTERVALS.length - 1)];
-    item.level++;
-    item.nextReview = addDays(days);
+    const currentLv = getItemLevel(item);
+    const wasNew = currentLv === 0;
+    const days = INTERVALS[Math.min(currentLv, INTERVALS.length - 1)];
+    setItemProgress(item, currentLv + 1, addDays(days));
     saveWords();
     if (wasNew) incrementDailyNewDone();
     currentStep = 0;
@@ -2107,10 +2159,11 @@
   /* ===== 모달 ===== */
   function openModal(tab = 'pending') {
     const typeLabel = currentType === 'grammar' ? '문법' : '단어';
+    const modeLabel = currentMode === 'test' ? ' [테스트]' : '';
     const inHome = document.getElementById('homeView').style.display !== 'none';
     document.getElementById('modalTitle').textContent = inHome || currentDiff === 'ALL'
-      ? `일본어 ${typeLabel} 관리`
-      : `${currentDiff} ${typeLabel} 관리`;
+      ? `일본어 ${typeLabel} 관리${modeLabel}`
+      : `${currentDiff} ${typeLabel} 관리${modeLabel}`;
     document.getElementById('in-type').value = currentType;
     document.getElementById('in-bulk-type').value = currentType;
     document.getElementById('modalBg').classList.add('open');
@@ -2140,6 +2193,7 @@
     if (!w || !m) { alert('항목과 뜻은 꼭 입력해 주세요.'); return; }
 
     const ts = Date.now();
+    const today = getToday();
     words.push({
       id: `ja_${diff}_${type}_${ts}`,
       no: ts,
@@ -2153,7 +2207,9 @@
       exampleReading: exr,
       exampleMeaning: exm || m,
       level: 0,
-      nextReview: getToday(),
+      nextReview: today,
+      testLevel: 0,
+      testNextReview: today,
       excluded: false,
       focus
     });
@@ -2209,6 +2265,8 @@
         exampleMeaning: exampleMeaning || meaning,
         level: 0,
         nextReview: today,
+        testLevel: 0,
+        testNextReview: today,
         excluded: false,
         focus
       });
@@ -2240,8 +2298,7 @@
     const target = words.find(w => String(w.id) === String(id));
     if (target) {
       target.excluded = false;
-      target.level = 0;
-      target.nextReview = getToday();
+      setItemProgress(target, 0, getToday());
       saveWords();
       renderHome();
       if (document.getElementById('studyView').style.display === 'flex') buildQueue();
@@ -2250,85 +2307,8 @@
   }
 
   function resetProgress() {
-    if (!confirm('모든 항목의 복습 날짜, 제외 상태, 오늘 학습 카운트를 초기화할까요?')) return;
+    if (!confirm('모든 항목의 학습·테스트 복습 날짜, 제외 상태, 오늘 학습 카운트를 초기화할까요?')) return;
     const today = getToday();
-    words.forEach(w => { w.level = 0; w.nextReview = today; w.excluded = false; });
-    resetDailyNewDone();
-    saveWords();
-    renderHome();
-    if (document.getElementById('studyView').style.display === 'flex') buildQueue();
-    renderWordLists();
-  }
-
-  function renderWordLists() {
-    const inHome = document.getElementById('homeView').style.display !== 'none';
-    const scoped = words.filter(w =>
-      (w.lang || 'japanese') === currentLang
-      && (w.type || 'vocab') === currentType
-      && (inHome || currentDiff === 'ALL' || w.diff === currentDiff)
-    );
-    const pending = scoped.filter(w => !isMemorized(w));
-    const focusWords = scoped.filter(w => w.focus && !w.excluded);
-    const memorized = scoped.filter(isMemorized);
-
-    document.getElementById('tab-pending').textContent = `대기 (${pending.length})`;
-    document.getElementById('tab-focus').textContent = `중점 (${focusWords.length})`;
-    document.getElementById('tab-memorized').textContent = `외움 (${memorized.length})`;
-
-    document.getElementById('pendingList').innerHTML = pending.length === 0
-      ? '<div class="empty-mini">학습 대기 중인 항목이 없습니다.</div>'
-      : pending.map(w => `
-          <div class="word-item">
-            <div>
-              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
-              <span class="badge badge-diff">${w.diff}</span>
-              <small>Lv.${w.level} · ${w.example}</small>
-            </div>
-            <div class="word-actions">
-              <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
-              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e;" onclick="deleteWord('${w.id}')">삭제</button>
-            </div>
-          </div>
-        `).join('');
-
-    document.getElementById('focusList').innerHTML = focusWords.length === 0
-      ? '<div class="empty-mini">아직 표시한 중점 항목이 없습니다.</div>'
-      : focusWords.map(w => `
-          <div class="word-item">
-            <div>
-              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
-              <span class="badge badge-diff">${w.diff}</span>
-              <span class="badge badge-focus">중점</span>
-              <small>Lv.${w.level} · ${w.example}</small>
-            </div>
-            <div class="word-actions">
-              <button class="star-btn active" onclick="toggleFocusById('${w.id}')">★</button>
-              ${w.nextReview > getToday() ? `<button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#38bdf8;" onclick="restoreWord('${w.id}')">복구</button>` : ''}
-            </div>
-          </div>
-        `).join('');
-
-    document.getElementById('memorizedList').innerHTML = memorized.length === 0
-      ? '<div class="empty-mini">아직 외운 항목이 없습니다.</div>'
-      : memorized.map(w => `
-          <div class="word-item">
-            <div>
-              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
-              <span class="badge badge-diff">${w.diff}</span>
-              ${w.excluded ? '<span class="badge badge-ex">완전 제외</span>' : `<span class="badge badge-ok">Lv.${w.level}</span>`}
-              <small>${w.excluded ? '수동으로 숨김 처리됨' : `다음 복습일: ${w.nextReview}`}</small>
-            </div>
-            <div class="word-actions">
-              <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
-              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#38bdf8;" onclick="restoreWord('${w.id}')">복구</button>
-              <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e;" onclick="deleteWord('${w.id}')">삭제</button>
-            </div>
-          </div>
-        `).join('');
-  }
-
-  loadSettings();
-  renderLangView();
-</script>
-</body>
-</html>
+    words.forEach(w => {
+      w.level = 0;
+      w.nextReview =
