@@ -755,6 +755,7 @@
 
 <script>
   const STORAGE_KEY = 'srs_vocab_8step_v3';
+  const AUDIO_VER = '2';
   const SETTINGS_KEY = 'srs_vocab_settings_v1';
   const PROGRESS_KEY = 'srs_vocab_daily_progress_v1';
   const INTERVALS = [1, 3, 7, 14, 30];
@@ -2015,7 +2016,7 @@
     const langFolder = item.lang || 'japanese';
     const typeFolder = item.type || 'vocab';
     const fileNo = item.no || item.id;
-    const audioPath = `audio/${langFolder}/${item.diff}/${typeFolder}/${fileNo}_${step.key}.${ext}`;
+    const audioPath = `audio/${langFolder}/${item.diff}/${typeFolder}/${fileNo}_${step.key}.${ext}?v=${AUDIO_VER}`;
     const rate = step.lang === 'ja-JP'
   ? parseFloat(document.getElementById('jaRateSelect').value)
   : parseFloat(document.getElementById('koRateSelect').value);
