@@ -586,18 +586,26 @@
         </div>
         <div>
           속도:
-          <select id="rateSelect">
+          <div style="display:flex; gap:8px; align-items:center;">
+          <span>🇯🇵</span>
+          <select id="jaRateSelect" onchange="saveRates()">
+            <option value="0.7">0.7x</option>
             <option value="0.8">0.8x</option>
+            <option value="0.85" selected>0.85x</option>
             <option value="0.9">0.9x</option>
-            <option value="1.0" selected>1.0x</option>
+            <option value="1.0">1.0x</option>
             <option value="1.15">1.15x</option>
             <option value="1.3">1.3x</option>
           </select>
+          <span>🇰🇷</span>
+          <select id="koRateSelect" onchange="saveRates()">
+            <option value="0.9">0.9x</option>
+            <option value="1.0">1.0x</option>
+            <option value="1.15" selected>1.15x</option>
+            <option value="1.3">1.3x</option>
+            <option value="1.5">1.5x</option>
+          </select>
         </div>
-      </div>
-    </div>
-  </div>
-
   <!-- ===== 메뉴 / 항목 관리 모달 ===== -->
   <div class="modal-bg" id="modalBg">
     <div class="modal">
@@ -1231,13 +1239,19 @@
     const v = (val || '').toString().trim().toUpperCase();
     return LEVELS.includes(v) ? v : 'N5';
   }
-
+  function saveRates() {
+    const jaRate = parseFloat(document.getElementById('jaRateSelect').value);
+    const koRate = parseFloat(document.getElementById('koRateSelect').value);
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ dailyNewLimit, jaRate, koRate }));
+  }
   function loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       if (typeof saved.dailyNewLimit === 'number' && saved.dailyNewLimit >= 0) {
         dailyNewLimit = saved.dailyNewLimit;
       }
+      if (saved.jaRate) document.getElementById('jaRateSelect').value = String(saved.jaRate);
+      if (saved.koRate) document.getElementById('koRateSelect').value = String(saved.koRate);
     } catch (e) {}
     document.getElementById('dailyNewInput').value = String(dailyNewLimit);
     document.getElementById('homeDailyNewInput').value = String(dailyNewLimit);
@@ -1667,7 +1681,9 @@
     const typeFolder = item.type || 'vocab';
     const fileNo = item.no || item.id;
     const audioPath = `audio/${langFolder}/${item.diff}/${typeFolder}/${fileNo}_${step.key}.${ext}`;
-    const rate = parseFloat(document.getElementById('rateSelect').value);
+    const rate = step.lang === 'ja-JP'
+  ? parseFloat(document.getElementById('jaRateSelect').value)
+  : parseFloat(document.getElementById('koRateSelect').value);
 
     speakTimerId = setTimeout(() => {
       if (!isPlaying) return;
