@@ -7,7 +7,7 @@ import edge_tts
 
 OUT_DIR = "audio/japanese/N2/vocab"
 VOICEVOX_URL = "http://127.0.0.1:50021"
-SPEAKER_ID = 3
+SPEAKER_ID = 8
 JA_SPEED_SCALE = 1.0   # 일본어 기본 속도
 KO_VOICE = "ko-KR-SunHiNeural"
 KO_RATE = "+0%"        # 한국어 기본 속도
