@@ -915,23 +915,22 @@
       <p id="emptySub" style="font-size:13px;">내일 새 항목 할당량이 다시 충전됩니다.</p>
     </div>
 
+
+
+
     <div class="controls">
-      <div class="play-row">
-        <button class="btn btn-skip" onclick="prevWord()">← 이전</button>
-        <button class="btn btn-play" id="playBtn" onclick="togglePlay()">▶ 재생 시작</button>
-        <button class="btn btn-skip" onclick="nextWord()">다음</button>
+      <!-- 1줄: 이전(작게) / 재생 시작(넓게) / 되돌리기(작게) -->
+      <div class="play-row" style="gap:8px; margin-bottom:10px;">
+        <button class="btn btn-skip" style="flex:1;" onclick="prevWord()">← 이전</button>
+        <button class="btn btn-play" id="playBtn" style="flex:2;" onclick="togglePlay()">▶ 재생 시작</button>
+        <button class="btn btn-skip" style="flex:1; font-size:13px;" onclick="undoLastAction()">↩ 되돌리기</button>
       </div>
 
-      <div class="srs-row">
-        <button class="btn btn-again" onclick="markAgain()">다시 (Lv.0)</button>
-        <button class="btn btn-good" onclick="markGood()">알겠음 (통과)</button>
-        <button class="btn btn-hide" onclick="markExcluded()">완전 제외</button>
+      <!-- 2줄: 알겠음 (가로 전체, 크게) -->
+      <div style="margin-bottom:12px;">
+        <button class="btn btn-good" style="width:100%; padding:16px; font-size:18px; font-weight:bold;" onclick="markGood()">알겠음 (통과)</button>
       </div>
 
-      <div class="options-row" style="margin-bottom:8px;">
-        <button class="mini-apply-btn" style="width:100%; padding:7px;" onclick="undoLastAction()">↩ 방금 처리(알겠음/제외)
-          되돌리기</button>
-      </div>
 
 
       <div class="options-row">
@@ -978,6 +977,15 @@
         </div>
 
         <div id="settingsPanel" style="display:none; padding:10px; margin-bottom:10px; border:1px solid #ddd; border-radius:8px; background:rgba(0,0,0,0.03);">
+
+                  <!-- 보조 버튼 (평소에 숨김) -->
+        <div style="font-size:12px; opacity:0.8; margin:8px 0 4px 2px;">[기타 조작]</div>
+        <div class="options-row" style="gap:6px; margin-bottom:10px;">
+          <button class="btn btn-skip" style="flex:1; padding:8px; font-size:13px;" onclick="nextWord()">다음</button>
+          <button class="btn btn-again" style="flex:1; padding:8px; font-size:13px;" onclick="markAgain()">다시 (Lv.0)</button>
+          <button class="btn btn-hide" style="flex:1; padding:8px; font-size:13px;" onclick="markExcluded()">완전 제외</button>
+        </div>
+        
           <!-- 학습 모드 음성 반복 (4개) -->
           <div style="font-size:12px; opacity:0.8; margin:4px 0 4px 2px;">[학습 모드 반복]</div>
           <div class="options-row" style="margin-bottom:6px;">
