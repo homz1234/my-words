@@ -66,8 +66,9 @@ WORDS = [
 ]
 
 def tts_ja(text, out_path):
-    if os.path.exists(out_path):
-        return
+    # 기존 .wav 파일을 히라가나 발음으로 덮어쓰기 위해 주석 처리
+    # if os.path.exists(out_path):
+    #     return
     q_url = f"{VOICEVOX_URL}/audio_query?text={urllib.parse.quote(text)}&speaker={SPEAKER_ID}"
     req = urllib.request.Request(q_url, method="POST")
     with urllib.request.urlopen(req) as res:
