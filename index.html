@@ -560,6 +560,7 @@
 
     <div class="controls">
       <div class="play-row">
+        <button class="btn btn-skip" onclick="prevWord()">← 이전</button>
         <button class="btn btn-play" id="playBtn" onclick="togglePlay()">▶ 재생 시작</button>
         <button class="btn btn-skip" onclick="nextWord()">다음</button>
       </div>
@@ -569,6 +570,11 @@
         <button class="btn btn-good" onclick="markGood()">알겠음 (통과)</button>
         <button class="btn btn-hide" onclick="markExcluded()">완전 제외</button>
       </div>
+      
+      <div class="options-row" style="margin-bottom:8px;">
+        <button class="mini-apply-btn" style="width:100%; padding:7px;" onclick="undoLastAction()">↩ 방금 처리(알겠음/제외) 되돌리기</button>
+      </div>
+
 
       <div class="options-row">
         <div class="check-group">
@@ -2116,6 +2122,50 @@
       document.getElementById('stepText').textContent = seq[idx].label;
     }
   }
+  // 직전에 '알겠음' 또는 '완전 제외'한 기록 저장용
+  let lastAction = null;
+
+  function prevWord() {
+    if (queue.length === 0) return;
+    currentStep = 0;
+    currentIndex = (currentIndex - 1 + queue.length) % queue.length;
+    resetRevealed();
+    renderCurrent();
+    if (isPlaying) playStep();
+  }
+
+  function undoLastAction() {
+    if (!lastAction) {
+      alert('되돌릴 기록이 없습니다.');
+      return;
+    }
+    const { id, mode, prevLv, prevNextReview, prevExcluded, wasNew } = lastAction;
+    const target = words.find(w => String(w.id) === String(id));
+    if (target) {
+      setItemProgress(target, prevLv, prevNextReview, mode);
+      target.excluded = prevExcluded;
+      saveWords();
+
+      // 새 항목 완료 카운트도 1 감소
+      if (wasNew) {
+        const key = mode === 'test' ? `${PROGRESS_KEY}_test` : PROGRESS_KEY;
+        const done = getDailyNewDone();
+        if (done > 0) {
+          localStorage.setItem(key, JSON.stringify({ date: getToday(), newDone: done - 1 }));
+        }
+      }
+    }
+    lastAction = null;
+    currentStep = 0;
+    buildQueue();
+    // 되돌린 단어가 바로 화면에 보이도록 위치 이동
+    const restoredIdx = queue.findIndex(w => String(w.id) === String(id));
+    if (restoredIdx !== -1) {
+      currentIndex = restoredIdx;
+      renderCurrent();
+    }
+    if (isPlaying && queue.length > 0) playStep();
+  }
 
   function nextWord() {
     if (queue.length === 0) return;
@@ -2138,6 +2188,17 @@
     const item = queue[currentIndex];
     const currentLv = getItemLevel(item);
     const wasNew = currentLv === 0;
+
+    // 되돌리기용 백업
+    lastAction = {
+      id: item.id,
+      mode: currentMode,
+      prevLv: currentLv,
+      prevNextReview: getItemNextReview(item),
+      prevExcluded: !!item.excluded,
+      wasNew
+    };
+
     const days = INTERVALS[Math.min(currentLv, INTERVALS.length - 1)];
     setItemProgress(item, currentLv + 1, addDays(days));
     saveWords();
@@ -2149,12 +2210,25 @@
 
   function markExcluded() {
     if (queue.length === 0) return;
-    queue[currentIndex].excluded = true;
+    const item = queue[currentIndex];
+
+    // 되돌리기용 백업
+    lastAction = {
+      id: item.id,
+      mode: currentMode,
+      prevLv: getItemLevel(item),
+      prevNextReview: getItemNextReview(item),
+      prevExcluded: !!item.excluded,
+      wasNew: false
+    };
+
+    item.excluded = true;
     saveWords();
     currentStep = 0;
     buildQueue();
     if (isPlaying && queue.length > 0) playStep();
   }
+
 
   /* ===== 모달 ===== */
   function openModal(tab = 'pending') {
