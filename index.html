@@ -939,7 +939,7 @@
           <label><input type="checkbox" id="readingToggle" checked onchange="toggleReadingVisibility()" /> あ
             히라가나</label>
           <label><input type="checkbox" id="focusOnlyToggle" onchange="buildQueue()" /> ★ 중점만</label>
-          <label><input type="checkbox" id="shuffleToggle" onchange="buildQueue()" /> 랜덤</label>
+          <label><input type="checkbox" id="shuffleToggle" checked onchange="buildQueue()" /> 랜덤</label>
         </div>
       </div>
 
@@ -972,31 +972,75 @@
         </div>
       </div>
 
-      <!-- 반복 횟수 사용자 조절 -->
-      <div class="options-row" style="margin-bottom:0;">
-        <div class="limit-group">
-          <span>단어 반복:</span>
-          <select id="wordRepeatSelect" onchange="updateRepeatSettings()">
-            <option value="0">0회</option>
-            <option value="1">1회</option>
-            <option value="2">2회</option>
-            <option value="3" selected>3회</option>
-            <option value="4">4회</option>
-            <option value="5">5회</option>
-          </select>
+        <!-- ⚙ 설정 버튼 & 접이식 패널 -->
+        <div class="options-row" style="margin-bottom:8px;">
+          <button class="mini-apply-btn" style="width:100%; padding:8px;" onclick="toggleSettings()">⚙ 설정 열기 / 닫기</button>
         </div>
-        <div class="limit-group">
-          <span>예문 반복:</span>
-          <select id="exRepeatSelect" onchange="updateRepeatSettings()">
-            <option value="0">0회</option>
-            <option value="1">1회</option>
-            <option value="2">2회</option>
-            <option value="3" selected>3회</option>
-            <option value="4">4회</option>
-            <option value="5">5회</option>
-          </select>
+
+        <div id="settingsPanel" style="display:none; padding:10px; margin-bottom:10px; border:1px solid #ddd; border-radius:8px; background:rgba(0,0,0,0.03);">
+          <!-- 학습 모드 음성 반복 (4개) -->
+          <div style="font-size:12px; opacity:0.8; margin:4px 0 4px 2px;">[학습 모드 반복]</div>
+          <div class="options-row" style="margin-bottom:6px;">
+            <div class="limit-group">
+              <span>단어(일):</span>
+              <select id="studyWordJa" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+            <div class="limit-group">
+              <span>단어(한):</span>
+              <select id="studyWordKo" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+          </div>
+          <div class="options-row" style="margin-bottom:10px;">
+            <div class="limit-group">
+              <span>예문(일):</span>
+              <select id="studyExJa" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+            <div class="limit-group">
+              <span>예문(한):</span>
+              <select id="studyExKo" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 확인(테스트) 모드 음성 반복 (4개) -->
+          <div style="font-size:12px; opacity:0.8; margin:4px 0 4px 2px;">[확인(테스트) 모드 반복]</div>
+          <div class="options-row" style="margin-bottom:6px;">
+            <div class="limit-group">
+              <span>단어(한):</span>
+              <select id="testWordKo" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+            <div class="limit-group">
+              <span>단어(일):</span>
+              <select id="testWordJa" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+          </div>
+          <div class="options-row" style="margin-bottom:0;">
+            <div class="limit-group">
+              <span>예문(한):</span>
+              <select id="testExKo" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+            <div class="limit-group">
+              <span>예문(일):</span>
+              <select id="testExJa" onchange="updateAudioRepeats()">
+                <option value="0">0회</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="4">4회</option><option value="5">5회</option>
+              </select>
+            </div>
+          </div>
         </div>
-      </div>
+
     </div>
   </div>
 
@@ -1132,55 +1176,106 @@
     let wordRepeat = Number(localStorage.getItem('srs_word_repeat') ?? 3);
     let exRepeat = Number(localStorage.getItem('srs_ex_repeat') ?? 3);
 
-    function buildStudySequence() {
-      const seq = [];
-      if (wordRepeat > 0) {
-        seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: `항목 (1/${wordRepeat})`, pause: 700 });
-        seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 700 });
-        for (let i = 2; i <= wordRepeat; i++) {
-          seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: `항목 (${i}/${wordRepeat})`, pause: i === wordRepeat ? 800 : 500 });
-        }
-      }
-      if (exRepeat > 0) {
-        seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: `예문 (1/${exRepeat})`, pause: 700 });
-        seq.push({ key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '예문 해석', pause: 700 });
-        for (let i = 2; i <= exRepeat; i++) {
-          seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: `예문 (${i}/${exRepeat})`, pause: i === exRepeat ? 1200 : 600 });
-        }
-      }
-      if (seq.length === 0) {
-        seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '항목 (1/1)', pause: 700 });
-        seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 700 });
-      }
-      return seq.map((step, idx, arr) => ({
-        ...step,
-        label: `${idx + 1}/${arr.length} · ${step.label}`
-      }));
-    }
+  // 0) ⚙ 설정 패널 열기 / 닫기
+  function toggleSettings() {
+    const panel = document.getElementById('settingsPanel');
+    if (!panel) return;
+    panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
+  }
 
-    let STUDY_SEQUENCE = buildStudySequence();
+  // 1) 저장된 8개 반복 횟수 불러오기 (학습 4개 + 테스트 4개)
+  let studyWordJa = parseInt(localStorage.getItem('srs_study_word_ja') ?? '3', 10);
+  let studyWordKo = parseInt(localStorage.getItem('srs_study_word_ko') ?? '1', 10);
+  let studyExJa   = parseInt(localStorage.getItem('srs_study_ex_ja')   ?? '3', 10);
+  let studyExKo   = parseInt(localStorage.getItem('srs_study_ex_ko')   ?? '1', 10);
 
-    function updateRepeatSettings() {
-      const wEl = document.getElementById('wordRepeatSelect');
-      const eEl = document.getElementById('exRepeatSelect');
-      if (!wEl || !eEl) return;
-      wordRepeat = Number(wEl.value);
-      exRepeat = Number(eEl.value);
-      localStorage.setItem('srs_word_repeat', wordRepeat);
-      localStorage.setItem('srs_ex_repeat', exRepeat);
+  let testWordKo  = parseInt(localStorage.getItem('srs_test_word_ko')  ?? '1', 10);
+  let testWordJa  = parseInt(localStorage.getItem('srs_test_word_ja')  ?? '1', 10);
+  let testExKo    = parseInt(localStorage.getItem('srs_test_ex_ko')    ?? '1', 10);
+  let testExJa    = parseInt(localStorage.getItem('srs_test_ex_ja')    ?? '1', 10);
 
-      STUDY_SEQUENCE = buildStudySequence();
+  // 2) 학습 모드 시퀀스 (단어 일 → 단어 한 → 예문 일 → 예문 한)
+  function buildStudySequence() {
+    const seq = [];
+    for (let i = 0; i < studyWordJa; i++) seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '일본어 단어', pause: 800 });
+    for (let i = 0; i < studyWordKo; i++) seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 1000 });
+    for (let i = 0; i < studyExJa; i++)   seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '일본어 예문', pause: 1000 });
+    for (let i = 0; i < studyExKo; i++)   seq.push({ key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '한국어 예문', pause: 1200 });
+    return seq;
+  }
 
-      // 상단 탭 문구도 현재 단계 수에 맞게 갱신
-      const modeBtn = document.getElementById('modeStudyBtn');
-      if (modeBtn) modeBtn.textContent = `학습 모드 (${STUDY_SEQUENCE.length}단계)`;
+  // 3) 확인(테스트) 모드 시퀀스 (단어 한 → 단어 일 → 예문 한 → 예문 일)
+  function buildTestSequence() {
+    const seq = [];
+    for (let i = 0; i < testWordKo; i++) seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 1800 });
+    for (let i = 0; i < testWordJa; i++) seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '일본어', pause: 1000 });
+    for (let i = 0; i < testExKo; i++)   seq.push({ key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '한국어 예문', pause: 1800 });
+    for (let i = 0; i < testExJa; i++)   seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '일본어 예문', pause: 1200 });
+    return seq;
+  }
 
-      // 학습 모드 중이라면 현재 진행 막대와 단계 초기화
-      if (typeof currentStep !== 'undefined') currentStep = 0;
-      if (typeof renderBars === 'function') renderBars();
-      if (typeof updateBars === 'function') updateBars(0);
-      if (typeof renderCurrent === 'function') renderCurrent();
-    }
+  let STUDY_SEQUENCE = buildStudySequence();
+  let TEST_SEQUENCE  = buildTestSequence();
+
+  // 4) 드롭다운 변경 시 즉시 저장 및 재생 순서 갱신
+  function updateAudioRepeats() {
+    const getVal = (id, fallback) => {
+      const el = document.getElementById(id);
+      return el ? Number(el.value) : fallback;
+    };
+
+    studyWordJa = getVal('studyWordJa', studyWordJa);
+    studyWordKo = getVal('studyWordKo', studyWordKo);
+    studyExJa   = getVal('studyExJa',   studyExJa);
+    studyExKo   = getVal('studyExKo',   studyExKo);
+
+    testWordKo  = getVal('testWordKo',  testWordKo);
+    testWordJa  = getVal('testWordJa',  testWordJa);
+    testExKo    = getVal('testExKo',    testExKo);
+    testExJa    = getVal('testExJa',    testExJa);
+
+    localStorage.setItem('srs_study_word_ja', studyWordJa);
+    localStorage.setItem('srs_study_word_ko', studyWordKo);
+    localStorage.setItem('srs_study_ex_ja',   studyExJa);
+    localStorage.setItem('srs_study_ex_ko',   studyExKo);
+
+    localStorage.setItem('srs_test_word_ko',  testWordKo);
+    localStorage.setItem('srs_test_word_ja',  testWordJa);
+    localStorage.setItem('srs_test_ex_ko',    testExKo);
+    localStorage.setItem('srs_test_ex_ja',    testExJa);
+
+    STUDY_SEQUENCE = buildStudySequence();
+    TEST_SEQUENCE  = buildTestSequence();
+
+    const modeBtn = document.getElementById('modeStudyBtn');
+    if (modeBtn) modeBtn.textContent = `학습 모드 (${STUDY_SEQUENCE.length}단계)`;
+
+    if (typeof currentStep !== 'undefined') currentStep = 0;
+    if (typeof renderBars === 'function') renderBars();
+    if (typeof updateBars === 'function') updateBars(0);
+    if (typeof renderCurrent === 'function') renderCurrent();
+  }
+
+  // 5) 페이지 열 때 저장된 8개 값 자동 복원
+  window.addEventListener('DOMContentLoaded', () => {
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = String(val);
+    };
+    setVal('studyWordJa', studyWordJa);
+    setVal('studyWordKo', studyWordKo);
+    setVal('studyExJa',   studyExJa);
+    setVal('studyExKo',   studyExKo);
+
+    setVal('testWordKo',  testWordKo);
+    setVal('testWordJa',  testWordJa);
+    setVal('testExKo',    testExKo);
+    setVal('testExJa',    testExJa);
+
+    const modeBtn = document.getElementById('modeStudyBtn');
+    if (modeBtn) modeBtn.textContent = `학습 모드 (${STUDY_SEQUENCE.length}단계)`;
+  });
+
 
     // 페이지 로드 시 저장된 반복 횟수를 드롭다운에 반영
     window.addEventListener('DOMContentLoaded', () => {
@@ -1193,12 +1288,10 @@
     });
 
 
-    const TEST_SEQUENCE = [
-      { key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '1/4 · 한국어 뜻', pause: 1800 },
-      { key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '2/4 · 일본어', pause: 1000 },
-      { key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '3/4 · 한국어 예문', pause: 1800 },
-      { key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '4/4 · 일본어 예문', pause: 1200 }
-    ];
+ 
+
+
+
 
     const DEFAULT_WORDS = [
       { id: 'ja_N5_vocab_1', no: 1, lang: 'japanese', type: 'vocab', diff: 'N5', word: '会う', reading: 'あう', meaning: '만나다', example: '駅で友達に会う。', exampleReading: 'えきでともだちにあう。', exampleMeaning: '역에서 친구를 만나다.', level: 0, nextReview: getToday(), excluded: false, focus: false },
