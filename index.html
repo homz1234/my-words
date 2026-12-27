@@ -1202,15 +1202,35 @@
   let testExKo    = parseInt(localStorage.getItem('srs_test_ex_ko')    ?? '1', 10);
   let testExJa    = parseInt(localStorage.getItem('srs_test_ex_ja')    ?? '1', 10);
 
-  // 2) 학습 모드 시퀀스 (단어 일 → 단어 한 → 예문 일 → 예문 한)
+    // 2) 학습 모드 시퀀스: 일본어 1회 → 한국어 1회 → 일본어 추가 반복 (예문도 동일)
   function buildStudySequence() {
     const seq = [];
-    for (let i = 0; i < studyWordJa; i++) seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '일본어 단어', pause: 800 });
-    for (let i = 0; i < studyWordKo; i++) seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 1000 });
-    for (let i = 0; i < studyExJa; i++)   seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '일본어 예문', pause: 1000 });
-    for (let i = 0; i < studyExKo; i++)   seq.push({ key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '한국어 예문', pause: 1200 });
+
+    // [단어] 처음 1회 일본어 → 한국어 뜻 → 남은 일본어 반복
+    if (studyWordJa > 0) {
+      seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '일본어 단어', pause: 800 });
+    }
+    for (let i = 0; i < studyWordKo; i++) {
+      seq.push({ key: 'meaning', speakKey: 'meaning', lang: 'ko-KR', label: '한국어 뜻', pause: 1000 });
+    }
+    for (let i = 1; i < studyWordJa; i++) {
+      seq.push({ key: 'word', speakKey: 'reading', lang: 'ja-JP', label: '일본어 단어', pause: 800 });
+    }
+
+    // [예문] 처음 1회 일본어 → 한국어 예문 → 남은 일본어 반복
+    if (studyExJa > 0) {
+      seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '일본어 예문', pause: 1000 });
+    }
+    for (let i = 0; i < studyExKo; i++) {
+      seq.push({ key: 'exampleMeaning', speakKey: 'exampleMeaning', lang: 'ko-KR', label: '한국어 예문', pause: 1200 });
+    }
+    for (let i = 1; i < studyExJa; i++) {
+      seq.push({ key: 'example', speakKey: 'exampleReading', lang: 'ja-JP', label: '일본어 예문', pause: 1000 });
+    }
+
     return seq;
   }
+
 
   // 3) 확인(테스트) 모드 시퀀스 (단어 한 → 단어 일 → 예문 한 → 예문 일)
   function buildTestSequence() {
