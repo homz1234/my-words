@@ -2567,18 +2567,87 @@
         const reviews = due.filter(w => getItemLevel(w) > 0);
         const news = due.filter(w => getItemLevel(w) === 0);
 
-        if (shuffle) {
-          reviews.sort(() => Math.random() - 0.5);
-          news.sort(() => Math.random() - 0.5);
-        }
-
+        // 1) 먼저 오늘 할당량만큼 새 단어를 앞에서부터 고정으로 자름
         const remainingNewQuota = Math.max(0, dailyNewLimit - getDailyNewDone());
         const limitedNews = news.slice(0, remainingNewQuota);
 
+        // 2) 복습 + 고정된 새 단어들을 합친 뒤, 그 안에서만 랜덤 섞기
         queue = [...reviews, ...limitedNews];
+        if (shuffle) {
+          queue.sort(() => Math.random() - 0.5);
+        }
+
         reviewCountToday = reviews.length;
         newCountToday = limitedNews.length;
       }
+
+      if (currentIndex >= queue.length) currentIndex = 0;
+      currentStep = 0;
+      resetRevealed();
+      renderCurrent();
+    }
+
+    function renderCurrent() {
+      const seq = getSequence();
+      const newDone = getDailyNewDone();
+      const modeLabel = currentMode === 'test' ? '[테스트] ' : '';
+      document.getElementById('queueInfo').textContent =
+        `${modeLabel}남은: ${queue.length} (복습 ${reviewCountToday} + 새 ${newCountToday}) · 오늘새 ${newDone}/${dailyNewLimit}`;
+
+      const studyArea = document.getElementById('studyArea');
+      const emptyArea = document.getElementById('emptyArea');
+      const focusOnly = document.getElementById('focusOnlyToggle').checked;
+
+      if (queue.length === 0) {
+        stopPlay();
+        studyArea.style.display = 'none';
+        emptyArea.style.display = 'block';
+        document.getElementById('emptyTitle').textContent = focusOnly
+          ? '표시된 중점 항목이 없습니다.'
+          : (currentMode === 'test' ? '오늘 확인 테스트를 모두 끝냈습니다.' : '오늘 설정한 학습량을 모두 끝냈습니다.');
+        document.getElementById('emptySub').textContent = focusOnly
+          ? '항목 옆의 ☆ 버튼을 눌러 중점으로 추가해 보세요.'
+          : `오늘 새 항목 ${newDone}/${dailyNewLimit}개를 완료했습니다.`;
+        document.getElementById('stepText').textContent = '완료';
+        document.getElementById('wordLevelBadge').textContent = '-';
+        document.getElementById('wordDiffBadge').style.visibility = 'hidden';
+        document.getElementById('wordTypeBadge').style.visibility = 'hidden';
+        document.getElementById('currentStarBtn').style.visibility = 'hidden';
+        updateBars(-1);
+        return;
+      }
+
+      studyArea.style.display = 'flex';
+      emptyArea.style.display = 'none';
+      document.getElementById('wordDiffBadge').style.visibility = 'visible';
+      document.getElementById('wordTypeBadge').style.visibility = 'visible';
+      document.getElementById('currentStarBtn').style.visibility = 'visible';
+
+      const item = queue[currentIndex];
+      const lv = getItemLevel(item);
+      document.getElementById('text-word').textContent = item.word;
+      document.getElementById('text-reading').textContent = item.reading || '';
+      document.getElementById('text-meaning').textContent = item.meaning;
+      document.getElementById('text-example').textContent = item.example;
+      document.getElementById('text-exampleReading').textContent = item.exampleReading || '';
+      document.getElementById('text-exampleMeaning').textContent = item.exampleMeaning;
+      document.getElementById('wordLevelBadge').textContent = `Lv.${lv}`;
+      document.getElementById('wordDiffBadge').textContent = item.diff || 'N5';
+
+      const typeBadge = document.getElementById('wordTypeBadge');
+      const isReview = lv > 0;
+      typeBadge.textContent = isReview ? '복습' : '새 항목';
+      typeBadge.classList.toggle('review', isReview);
+
+      const starBtn = document.getElementById('currentStarBtn');
+      starBtn.textContent = item.focus ? '★' : '☆';
+      starBtn.classList.toggle('active', item.focus);
+
+      applyVisibility();
+      highlightCard(isPlaying ? seq[currentStep].key : null);
+      updateBars(isPlaying ? currentStep : -1);
+    }
+
 
       if (currentIndex >= queue.length) currentIndex = 0;
       currentStep = 0;
