@@ -858,6 +858,11 @@
         <div>
           <div class="title" id="deckTitle">N5 단어</div>
           <div class="sub-info" id="queueInfo">남은: 0 (복습 0 + 새 0)</div>
+          <!-- 메인 화면: 오늘 공부 시간만 표시 -->
+<div style="font-size:12px; opacity:0.85; margin:4px 0 0;">
+  오늘 공부: <strong id="todayStudyMinutes">0분</strong>
+</div>
+
         </div>
       </div>
       <button class="icon-btn" onclick="openModal('pending')">메뉴</button>
@@ -977,6 +982,23 @@
         </div>
 
         <div id="settingsPanel" style="display:none; padding:10px; margin-bottom:10px; border:1px solid #ddd; border-radius:8px; background:rgba(0,0,0,0.03);">
+
+                  <!-- 상세 학습 기록 보기 버튼 & 표 (여기에 붙여넣기!) -->
+        <div style="margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:8px;">
+          <button class="mini-apply-btn" style="width:100%; padding:7px;" onclick="toggleStatsTable()">📊 최근 7일 학습 기록 보기 / 닫기</button>
+          <div id="statsTablePanel" style="display:none; margin-top:8px;">
+            <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:center;">
+              <thead>
+                <tr style="border-bottom:1px solid #ccc; opacity:0.85;">
+                  <th style="padding:4px;">날짜</th>
+                  <th style="padding:4px;">공부 시간</th>
+                  <th style="padding:4px;">완료 개수</th>
+                </tr>
+              </thead>
+              <tbody id="statsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
 
                   <!-- 보조 버튼 (평소에 숨김) -->
         <div style="font-size:12px; opacity:0.8; margin:8px 0 4px 2px;">[기타 조작]</div>
@@ -3151,6 +3173,102 @@
 
     loadSettings();
     renderLangView();
+      // ====== 공부 시간 & 일일 완료 개수 기록 ======
+  const STUDY_TIME_KEY = 'srs_study_time_by_date'; // { "2026-12-28": 320 } (초 단위)
+  const DAILY_DONE_KEY = 'srs_daily_done_by_date'; // { "2026-12-28": 15 }  (개수)
+  let studyTimerId = null;
+
+  function loadJsonMap(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; }
+    catch { return {}; }
+  }
+
+  function saveJsonMap(key, map) {
+    localStorage.setItem(key, JSON.stringify(map));
+  }
+
+  function formatMinutes(sec) {
+    const mins = Math.floor((sec || 0) / 60);
+    return `${mins}분`;
+  }
+
+  // 메인 화면 "오늘 공부: N분" 갱신
+  function renderStudyStats() {
+    const timeMap = loadJsonMap(STUDY_TIME_KEY);
+    const todaySec = timeMap[getToday()] || 0;
+    const el = document.getElementById('todayStudyMinutes');
+    if (el) el.textContent = formatMinutes(todaySec);
+
+    const panel = document.getElementById('statsTablePanel');
+    if (panel && panel.style.display !== 'none') renderStatsTable();
+  }
+
+  // 표 열기 / 닫기
+  function toggleStatsTable() {
+    const panel = document.getElementById('statsTablePanel');
+    if (!panel) return;
+    const isHidden = panel.style.display === 'none';
+    panel.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) renderStatsTable();
+  }
+
+  // 최근 7일 기록 표 그리기
+  function renderStatsTable() {
+    const tbody = document.getElementById('statsTableBody');
+    if (!tbody) return;
+    const timeMap = loadJsonMap(STUDY_TIME_KEY);
+    const doneMap = loadJsonMap(DAILY_DONE_KEY);
+
+    const rows = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const dateKey = `${yyyy}-${mm}-${dd}`;
+      const sec = timeMap[dateKey] || 0;
+      const done = doneMap[dateKey] || 0;
+      rows.push(`
+        <tr style="border-bottom:1px solid rgba(128,128,128,0.2);">
+          <td style="padding:5px;">${dateKey}${i === 0 ? ' (오늘)' : ''}</td>
+          <td style="padding:5px;">${formatMinutes(sec)}</td>
+          <td style="padding:5px;">${done}개</td>
+        </tr>
+      `);
+    }
+    tbody.innerHTML = rows.join('');
+  }
+
+  // 타이머 시작 / 정지
+  function startStudyTimer() {
+    if (studyTimerId) return;
+    studyTimerId = setInterval(() => {
+      const timeMap = loadJsonMap(STUDY_TIME_KEY);
+      const today = getToday();
+      timeMap[today] = (timeMap[today] || 0) + 1;
+      saveJsonMap(STUDY_TIME_KEY, timeMap);
+      renderStudyStats();
+    }, 1000);
+  }
+
+  function stopStudyTimer() {
+    if (!studyTimerId) return;
+    clearInterval(studyTimerId);
+    studyTimerId = null;
+  }
+
+  // 알겠음(통과) 시 오늘 완료 개수 +1
+  function recordDailyDone(delta = 1) {
+    const doneMap = loadJsonMap(DAILY_DONE_KEY);
+    const today = getToday();
+    doneMap[today] = Math.max(0, (doneMap[today] || 0) + delta);
+    saveJsonMap(DAILY_DONE_KEY, doneMap);
+    renderStudyStats();
+  }
+
+  window.addEventListener('DOMContentLoaded', renderStudyStats);
+
   </script>
 </body>
 
