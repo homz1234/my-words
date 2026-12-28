@@ -2649,37 +2649,6 @@
     }
 
 
-      studyArea.style.display = 'flex';
-      emptyArea.style.display = 'none';
-      document.getElementById('wordDiffBadge').style.visibility = 'visible';
-      document.getElementById('wordTypeBadge').style.visibility = 'visible';
-      document.getElementById('currentStarBtn').style.visibility = 'visible';
-
-      const item = queue[currentIndex];
-      const lv = getItemLevel(item);
-      document.getElementById('text-word').textContent = item.word;
-      document.getElementById('text-reading').textContent = item.reading || '';
-      document.getElementById('text-meaning').textContent = item.meaning;
-      document.getElementById('text-example').textContent = item.example;
-      document.getElementById('text-exampleReading').textContent = item.exampleReading || '';
-      document.getElementById('text-exampleMeaning').textContent = item.exampleMeaning;
-      document.getElementById('wordLevelBadge').textContent = `Lv.${lv}`;
-      document.getElementById('wordDiffBadge').textContent = item.diff || 'N5';
-
-      const typeBadge = document.getElementById('wordTypeBadge');
-      const isReview = lv > 0;
-      typeBadge.textContent = isReview ? '복습' : '새 항목';
-      typeBadge.classList.toggle('review', isReview);
-
-      const starBtn = document.getElementById('currentStarBtn');
-      starBtn.textContent = item.focus ? '★' : '☆';
-      starBtn.classList.toggle('active', item.focus);
-
-      applyVisibility();
-      highlightCard(isPlaying ? seq[currentStep].key : null);
-      updateBars(isPlaying ? currentStep : -1);
-    }
-
     function highlightCard(key) {
       ['word', 'meaning', 'example', 'exampleMeaning'].forEach(k => {
         document.getElementById('card-' + k).classList.toggle('active', k === key);
