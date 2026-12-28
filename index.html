@@ -3228,6 +3228,7 @@
     const rows = [];
     for (let i = 0; i < 7; i++) {
       const d = new Date();
+      d.setHours(d.getHours() - 4);
       d.setDate(d.getDate() - i);
       const yyyy = d.getFullYear();
       const mm = String(d.getMonth() + 1).padStart(2, '0');
