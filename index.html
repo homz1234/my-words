@@ -2264,9 +2264,15 @@
 
     let cachedVoices = [];
 
-    function getToday() {
-      return new Date().toISOString().split('T')[0];
-    }
+  // 새벽 4시를 하루의 시작 기준으로 삼아 오늘 날짜(YYYY-MM-DD) 반환
+  function getToday() {
+    const d = new Date();
+    d.setHours(d.getHours() - 4); // 현재 시간에서 4시간 빼기
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
 
     function addDays(days) {
       const d = new Date();
