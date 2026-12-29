@@ -1106,6 +1106,11 @@
           <button class="icon-btn" style="font-size:11px; padding:4px 8px;" onclick="resetProgress()">전체 초기화</button>
         </div>
         <div id="memorizedList"></div>
+        <!-- 여기부터 추가: 완전 제외된 카드 전용 목록 -->
+<div style="font-size:13px; font-weight:bold; margin:16px 0 6px; opacity:0.9;">
+  🚫 완전 제외된 항목 (<span id="excludedCount">0</span>)
+</div>
+<div id="excludedList"></div>
       </div>
 
       <div class="tab-panel" id="panel-add">
@@ -3158,15 +3163,44 @@
           </div>
         `).join('');
 
-      document.getElementById('memorizedList').innerHTML = memorized.length === 0
-        ? '<div class="empty-mini">아직 외운 항목이 없습니다.</div>'
-        : memorized.map(w => `
+    // 기존: const memorized = ... (여기에 w.excluded가 섞여 있었음)
+    const excludedOnly = words.filter(w => w.excluded && matchesScope(w));
+    const memorizedOnly = memorized.filter(w => !w.excluded);
+
+    // 1) 일반 외운 항목 (제외된 건 뺌)
+    document.getElementById('memorizedList').innerHTML = memorizedOnly.length === 0
+      ? '<div class="empty-mini">아직 외운 항목이 없습니다.</div>'
+      : memorizedOnly.map(w => `
+        <div class="word-item">
+          <div>
+            <strong>${w.word}</strong>${w.reading ? ` <span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+            <span class="badge badge-diff">${w.diff}</span>
+            <span class="badge badge-ok">Lv.${getItemLevel(w)}</span>
+            <small>다음 복습일: ${getItemNextReview(w)}</small>
+          </div>
+          <div class="word-actions">
+            <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
+            <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#38bdf8;" onclick="restoreWord('${w.id}')">복구</button>
+            <button class="icon-btn" style="padding:4px 8px; font-size:11px; color:#f43f5e;" onclick="deleteWord('${w.id}')">삭제</button>
+          </div>
+        </div>
+      `).join('');
+
+    // 2) 완전 제외된 항목만 따로 표시
+    const exCountEl = document.getElementById('excludedCount');
+    if (exCountEl) exCountEl.textContent = excludedOnly.length;
+
+    const exListEl = document.getElementById('excludedList');
+    if (exListEl) {
+      exListEl.innerHTML = excludedOnly.length === 0
+        ? '<div class="empty-mini">제외된 항목이 없습니다.</div>'
+        : excludedOnly.map(w => `
           <div class="word-item">
             <div>
-              <strong>${w.word}</strong>${w.reading ? `<span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
+              <strong>${w.word}</strong>${w.reading ? ` <span class="word-reading-mini">[${w.reading}]</span>` : ''} - ${w.meaning}
               <span class="badge badge-diff">${w.diff}</span>
-              ${w.excluded ? '<span class="badge badge-ex">완전 제외</span>' : `<span class="badge badge-ok">Lv.${getItemLevel(w)}</span>`}
-              <small>${w.excluded ? '수동으로 숨김 처리됨' : `다음 복습일: ${getItemNextReview(w)}`}</small>
+              <span class="badge badge-ex">완전 제외</span>
+              <small>수동으로 숨김 처리됨</small>
             </div>
             <div class="word-actions">
               <button class="star-btn ${w.focus ? 'active' : ''}" onclick="toggleFocusById('${w.id}')">${w.focus ? '★' : '☆'}</button>
@@ -3175,6 +3209,8 @@
             </div>
           </div>
         `).join('');
+    }
+
     }
 
     loadSettings();
