@@ -2726,6 +2726,7 @@
       silenceAudio.play().catch(() => { });
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       playStep();
+      startStudyTimer();
     }
 
     function stopPlay() {
@@ -2742,6 +2743,7 @@
       btn.classList.remove('playing');
       document.getElementById('stepText').textContent = '일시정지됨';
       highlightCard(null);
+      stopStudyTimer();
     }
 
     function advanceNextStep(delayMs) {
